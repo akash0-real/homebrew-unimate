@@ -6,18 +6,15 @@
     checksum, extracts it into %LOCALAPPDATA%\UniMate, strips any Mark-of-the-Web flags, adds
     the install directory to the user PATH, and creates a Start Menu shortcut.
 
-    Public repo usage:
+    Usage:
         irm https://raw.githubusercontent.com/akash0-real/homebrew-unimate/main/install.ps1 | iex
-
-    Private repo usage (with GitHub CLI logged in):
-        gh api repos/akash0-real/homebrew-unimate/contents/install.ps1 -H "Accept: application/vnd.github.raw" | iex
 #>
 
 [CmdletBinding()]
 param(
     [string]$Version = $(if ($env:UNIMATE_VERSION) { $env:UNIMATE_VERSION } else { "latest" }),
     [string]$InstallDir = $(if ($env:UNIMATE_INSTALL_DIR) { $env:UNIMATE_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "UniMate" }),
-    [string]$Repo = $(if ($env:UNIMATE_REPO) { $env:UNIMATE_REPO } else { "akash0-real/UniMate-web" })
+    [string]$Repo = $(if ($env:UNIMATE_REPO) { $env:UNIMATE_REPO } else { "akash0-real/homebrew-unimate" })
 )
 
 $ErrorActionPreference = "Stop"
@@ -89,12 +86,20 @@ New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
 try {
     $zipPath = Join-Path $tmpDir $assetName
     Write-Host "==> Downloading $assetName ($tagName)..." -ForegroundColor Cyan
-    $downloadHeaders = Get-ApiHeaders -Token $token -Accept "application/octet-stream"
-    Invoke-WebRequest -Uri $zipAsset.url -Headers $downloadHeaders -OutFile $zipPath -UseBasicParsing
+    if ($token) {
+        $downloadHeaders = Get-ApiHeaders -Token $token -Accept "application/octet-stream"
+        Invoke-WebRequest -Uri $zipAsset.url -Headers $downloadHeaders -OutFile $zipPath -UseBasicParsing
+    } else {
+        Invoke-WebRequest -Uri $zipAsset.browser_download_url -Headers @{ "User-Agent" = "unimate-windows-installer" } -OutFile $zipPath -UseBasicParsing
+    }
 
     if ($shaAsset) {
         $shaPath = Join-Path $tmpDir $checksumName
-        Invoke-WebRequest -Uri $shaAsset.url -Headers $downloadHeaders -OutFile $shaPath -UseBasicParsing
+        if ($token) {
+            Invoke-WebRequest -Uri $shaAsset.url -Headers $downloadHeaders -OutFile $shaPath -UseBasicParsing
+        } else {
+            Invoke-WebRequest -Uri $shaAsset.browser_download_url -Headers @{ "User-Agent" = "unimate-windows-installer" } -OutFile $shaPath -UseBasicParsing
+        }
         $expectedHash = ((Get-Content -Path $shaPath -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
         $actualHash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($expectedHash -ne $actualHash) {

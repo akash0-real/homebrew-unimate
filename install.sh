@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
 # Installs UniMate Desktop & Server on macOS (Apple Silicon) and Linux (x86_64).
-# Public repo usage:
+# Usage:
 #   curl -fsSL https://raw.githubusercontent.com/akash0-real/homebrew-unimate/main/install.sh | bash
-# Private repo usage (with GitHub CLI logged in):
-#   gh api repos/akash0-real/homebrew-unimate/contents/install.sh -H "Accept: application/vnd.github.raw" | bash
 set -euo pipefail
 
-REPO="${UNIMATE_REPO:-akash0-real/UniMate-web}"
+REPO="${UNIMATE_REPO:-akash0-real/homebrew-unimate}"
 VERSION="${UNIMATE_VERSION:-latest}"
 INSTALL_DIR="${UNIMATE_INSTALL_DIR:-$HOME/.local/share/unimate}"
 BIN_DIR="${UNIMATE_BIN_DIR:-$HOME/.local/bin}"

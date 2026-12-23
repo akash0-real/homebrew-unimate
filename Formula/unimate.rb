@@ -1,25 +1,21 @@
 # frozen_string_literal: true
 
-require_relative "../lib/private_strategy"
-
 class Unimate < Formula
   desc "Verified campus collaboration OS — native Rune desktop app and Axum server"
-  homepage "https://github.com/akash0-real/UniMate-web"
+  homepage "https://github.com/akash0-real/homebrew-unimate"
   version "0.1.1"
   license :cannot_represent
 
   on_macos do
     on_arm do
-      url "https://github.com/akash0-real/UniMate-web/releases/download/v0.1.1/unimate-macos-aarch64.tar.gz",
-          using: GitHubPrivateRepositoryReleaseDownloadStrategy
+      url "https://github.com/akash0-real/homebrew-unimate/releases/download/v0.1.1/unimate-macos-aarch64.tar.gz"
       sha256 "0000000000000000000000000000000000000000000000000000000000000000"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/akash0-real/UniMate-web/releases/download/v0.1.1/unimate-linux-x86_64.tar.gz",
-          using: GitHubPrivateRepositoryReleaseDownloadStrategy
+      url "https://github.com/akash0-real/homebrew-unimate/releases/download/v0.1.1/unimate-linux-x86_64.tar.gz"
       sha256 "0000000000000000000000000000000000000000000000000000000000000000"
     end
   end
