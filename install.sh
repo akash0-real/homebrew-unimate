@@ -69,14 +69,14 @@ else
 fi
 
 read -r TAG_NAME ASSET_URL SHA_URL <<EOF
-$("$PY" - "$ASSET_NAME" "$SHA_NAME" <<'PY' <<< "$RELEASE_JSON"
+$("$PY" -c '
 import json, sys
-asset_name, sha_name = sys.argv[1], sys.argv[2]
+asset_name, sha_name, has_token = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
 data = json.load(sys.stdin)
-assets = {a["name"]: a["url"] for a in data.get("assets", [])}
+key = "url" if has_token else "browser_download_url"
+assets = {a["name"]: a[key] for a in data.get("assets", [])}
 print(data.get("tag_name", ""), assets.get(asset_name, ""), assets.get(sha_name, ""))
-PY
-)
+' "$ASSET_NAME" "$SHA_NAME" "$([ -n "$TOKEN" ] && echo 1 || echo 0)" <<< "$RELEASE_JSON")
 EOF
 
 if [ -z "$ASSET_URL" ]; then
@@ -88,10 +88,18 @@ TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 echo "==> Downloading ${ASSET_NAME} (${TAG_NAME})..."
-curl_api "$ASSET_URL" "application/octet-stream" > "${TMP_DIR}/${ASSET_NAME}"
+if [ -n "$TOKEN" ]; then
+    curl_api "$ASSET_URL" "application/octet-stream" > "${TMP_DIR}/${ASSET_NAME}"
+else
+    curl -fsSL -H "User-Agent: unimate-installer" "$ASSET_URL" -o "${TMP_DIR}/${ASSET_NAME}"
+fi
 
 if [ -n "$SHA_URL" ]; then
-    curl_api "$SHA_URL" "application/octet-stream" > "${TMP_DIR}/${SHA_NAME}"
+    if [ -n "$TOKEN" ]; then
+        curl_api "$SHA_URL" "application/octet-stream" > "${TMP_DIR}/${SHA_NAME}"
+    else
+        curl -fsSL -H "User-Agent: unimate-installer" "$SHA_URL" -o "${TMP_DIR}/${SHA_NAME}"
+    fi
     EXPECTED="$(awk '{print $1}' "${TMP_DIR}/${SHA_NAME}")"
     if command -v sha256sum >/dev/null 2>&1; then
         ACTUAL="$(sha256sum "${TMP_DIR}/${ASSET_NAME}" | awk '{print $1}')"
